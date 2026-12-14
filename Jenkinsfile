@@ -127,9 +127,11 @@ SQL
 
     stage('8. Despliegue (solo si pasaron las compuertas)') {
       when {
-        allOf {
-          expression { return params.DEPLOY_ENABLED }
-          anyOf { branch 'main'; branch 'qa'; branch 'feature/cuarta-evaluacion' }
+        expression {
+          // 'branch' solo aplica en pipelines multibranch; en un pipeline de
+          // una sola rama se evalúa GIT_BRANCH (p. ej. 'origin/feature/...').
+          def rama = (env.GIT_BRANCH ?: '').replaceAll('^origin/', '')
+          return params.DEPLOY_ENABLED && rama in ['main', 'qa', 'feature/cuarta-evaluacion']
         }
       }
       steps {
@@ -144,12 +146,7 @@ SQL
     }
 
     stage('8b. Despliegue autorizado (no ejecutado)') {
-      when {
-        allOf {
-          expression { return !params.DEPLOY_ENABLED }
-          anyOf { branch 'main'; branch 'qa'; branch 'feature/cuarta-evaluacion' }
-        }
-      }
+      when { expression { return !params.DEPLOY_ENABLED } }
       steps {
         echo "COMPUERTAS OK -> DESPLIEGUE AUTORIZADO para ${env.GIT_COMMIT_SHORT}."
         echo "DEPLOY_ENABLED=false: no se ejecuta el despliegue real (evidencia de AWS en docs/evidencia/aws_despliegue.txt)."
@@ -166,7 +163,13 @@ SQL
       echo "PIPELINE BLOQUEADO: una compuerta de seguridad falló. Se OMITE el despliegue."
     }
     success {
-      echo "Pipeline OK. Commit ${env.GIT_COMMIT_SHORT} desplegado en ${env.DEPLOY_ENV}."
+      script {
+        if (params.DEPLOY_ENABLED) {
+          echo "Pipeline OK. Commit ${env.GIT_COMMIT_SHORT} desplegado en ${env.DEPLOY_ENV}."
+        } else {
+          echo "Pipeline OK. Todas las compuertas pasaron para el commit ${env.GIT_COMMIT_SHORT}. Despliegue autorizado (no ejecutado: DEPLOY_ENABLED=false)."
+        }
+      }
     }
   }
 }
