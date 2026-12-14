@@ -275,7 +275,7 @@ Resources:
     Properties:
       DBInstanceIdentifier: !Sub '${EnvironmentName}-postgres'
       Engine: postgres
-      EngineVersion: '16.9'
+      EngineVersion: '16.16'
       DBInstanceClass: !Ref DBInstanceClass
       AllocatedStorage: !Ref DBAllocatedStorage
       StorageType: gp3
@@ -286,7 +286,7 @@ Resources:
       DBSubnetGroupName: !Ref DbSubnetGroup
       VPCSecurityGroups: [!Ref DbSecurityGroup]
       PubliclyAccessible: false
-      MultiAZ: false
+      MultiAZ: true
       BackupRetentionPeriod: 7
       DeletionProtection: false
       Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-postgres' }]

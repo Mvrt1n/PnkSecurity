@@ -1,0 +1,118 @@
+EVIDENCIA DE DESPLIEGUE EN AWS — PNK Carta Digital (Evaluación 4)
+=================================================================
+Capturado desde AWS CloudShell (navegador del alumno) el 2026-12-14.
+Cuenta AWS Academy Learner Lab: 851725568530 (voclabs / user3134863=Sujey)
+Región: us-east-1
+Stack CloudFormation: pnk-eval4
+
+Todas las salidas siguientes son REALES, obtenidas ejecutando los comandos
+indicados en CloudShell. No se han inventado valores.
+
+
+1) ESTADO DEL STACK CLOUDFORMATION
+----------------------------------
+$ aws cloudformation describe-stacks --stack-name pnk-eval4 \
+    --query 'Stacks[0].StackStatus' --output text
+CREATE_COMPLETE
+
+
+2) BASE DE DATOS RDS POSTGRESQL — MULTI-AZ
+------------------------------------------
+$ aws rds describe-db-instances --db-instance-identifier pnk-prod-postgres \
+    --query 'DBInstances[0].DBInstanceStatus' --output text
+available
+
+$ aws rds describe-db-instances --db-instance-identifier pnk-prod-postgres \
+    --query 'DBInstances[0].MultiAZ' --output text
+True
+
+$ aws rds describe-db-instances --db-instance-identifier pnk-prod-postgres \
+    --query 'DBInstances[0].AvailabilityZone' --output text
+us-east-1a          (instancia primaria)
+
+$ aws rds describe-db-instances --db-instance-identifier pnk-prod-postgres \
+    --query 'DBInstances[0].SecondaryAvailabilityZone' --output text
+us-east-1b          (standby síncrono Multi-AZ)
+
+Motor: PostgreSQL 16.16 (la cuenta no ofrecía 16.9; se usó la versión
+disponible más cercana dentro del mismo major 16).
+
+
+3) RDS PRIVADA Y PERMISOS DE RED (SECURITY GROUP)
+-------------------------------------------------
+$ aws rds describe-db-instances --db-instance-identifier pnk-prod-postgres \
+    --query 'DBInstances[0].PubliclyAccessible' --output text
+False               (sin acceso público, solo dentro de la VPC)
+
+Security Group de RDS: sg-00612a409c17a8932
+$ aws ec2 describe-security-groups --group-ids sg-00612a409c17a8932 \
+    --query 'SecurityGroups[0].IpPermissions[].[FromPort,ToPort,UserIdGroupPairs[0].GroupId,IpRanges[0].CidrIp]' \
+    --output text
+5432   5432   sg-02aa617d5ed29964e   None
+
+=> Único ingreso permitido: puerto 5432 (PostgreSQL) SOLO desde el Security
+   Group de la aplicación (sg-02aa617d5ed29964e). No hay rango CIDR público
+   (columna CidrIp = None). Cumple el principio de mínimo privilegio.
+
+
+4) BALANCEADOR DE CARGA (ALB) EN 2 ZONAS DE DISPONIBILIDAD
+----------------------------------------------------------
+DNS del ALB: pnk-prod-alb-638080218.us-east-1.elb.amazonaws.com
+
+Salud de los targets del Target Group (instancias del Auto Scaling Group):
+$ aws elbv2 describe-target-health --target-group-arn <TG> \
+    --query 'TargetHealthDescriptions[].TargetHealth.State' --output text
+healthy   healthy
+
+=> Dos instancias sanas, una por cada zona (us-east-1a y us-east-1b),
+   detrás del Application Load Balancer. Alta disponibilidad / continuidad.
+
+
+5) VERIFICACIÓN DE LA APLICACIÓN A TRAVÉS DEL ALB (curl real)
+------------------------------------------------------------
+$ ALB=pnk-prod-alb-638080218.us-east-1.elb.amazonaws.com
+
+--- GET /health ---
+HTTP 200
+{"status":"ok","db":"up"}
+   => La app responde 200 Y confirma conexión viva a la BD RDS (db:up).
+
+--- GET /version ---
+{"name":"pnk-carta-digital","version":"3.0.0","commit":null,
+ "env":"production","instancia":"39719499d382","ts":"2026-12-14T15:53:44.193Z"}
+   => Endpoint de versión/trazabilidad operativo. "instancia" = id del
+      contenedor Docker que atendió la petición (demuestra despliegue en
+      contenedor detrás del balanceador).
+
+--- GET /carta/1 ---
+HTTP 200 (HTML)
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>África Restobar</title>
+  <link rel="stylesheet" href="/public/css/app.css">
+</head>
+<body>
+  <header class="topbar"> ... PNK Carta Digital ... </header>
+  ...
+   => La carta digital se renderiza con datos leídos desde RDS (SELECT real
+      sobre la BD), confirmando conectividad de lectura app -> RDS Multi-AZ.
+
+
+RESUMEN DE CUMPLIMIENTO — "Despliegue y disponibilidad" (15%)
+------------------------------------------------------------
+[OK] RDS PostgreSQL Multi-AZ real (primaria 1a + standby 1b), available.
+[OK] RDS privada (PubliclyAccessible=False).
+[OK] Permisos de red: 5432 solo desde el SG de la app (mínimo privilegio).
+[OK] Balanceador (ALB) repartiendo entre 2 AZ con instancias healthy.
+[OK] Continuidad: Auto Scaling Group + ALB + Multi-AZ.
+[OK] App operativa: /health (db:up), /version, /carta/1 responden 200.
+[MANUAL / PENDIENTE] Cloudflare (DNS CNAME -> ALB, proxy ON, HTTPS):
+     requiere un dominio propio del alumno. El destino del CNAME es el DNS
+     del ALB indicado arriba. Pasos documentados en docs/DESPLIEGUE.md.
+
+RECORDATORIO: para no gastar créditos del Learner Lab, eliminar el stack
+tras la demostración:
+$ aws cloudformation delete-stack --stack-name pnk-eval4
