@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   password    varchar(255) NOT NULL,            -- hash bcrypt, nunca texto plano
   estado      varchar(255) DEFAULT '1',         -- '1' activo; otro = bloqueado
   totp_secret varchar(64),                      -- base32 MFA/TOTP; NULL = sin 2FA
+  rol         varchar(20) NOT NULL DEFAULT 'user', -- 'user' | 'admin' (ASVS V8)
   CONSTRAINT uq_usuarios_email UNIQUE (email)
 );
 

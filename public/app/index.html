@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PNK Carta Digital — Interfaz React</title>
+  <link rel="stylesheet" href="/public/css/app.css">
+  <!-- React 18 (UMD de producción) servido por cdnjs; sin paso de build. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#0b0f14;color:#e8edf2}
+    .wrap{max-width:900px;margin:0 auto;padding:20px}
+    .card{background:#131a22;border:1px solid #223042;border-radius:10px;padding:14px;margin:10px 0}
+    h1{color:#fff} .precio{color:#4ade80;font-weight:700}
+    input,button,textarea{font:inherit;padding:8px;border-radius:8px;border:1px solid #334155;background:#0e141b;color:#e8edf2}
+    button{background:#e5308a;border:none;cursor:pointer}
+    .muted{color:#94a3b8;font-size:.9em}
+  </style>
+</head>
+<body>
+  <div id="root" class="wrap">Cargando…</div>
+  <script>
+  // Interfaz React (capa de presentación) desacoplada del backend Node/Express.
+  // Toda la lógica de datos vive en la API JSON (/api/...). Sin JSX/Babel:
+  // se usa React.createElement, por eso la CSP no necesita 'unsafe-eval'.
+  const h = React.createElement;
+  const { useState, useEffect } = React;
+
+  function App() {
+    const [data, setData] = useState(null);
+    const [error, setError] = useState(null);
+    const [msg, setMsg] = useState('');
+    const id = new URLSearchParams(location.search).get('id') || '1';
+
+    useEffect(() => {
+      // Operación de LECTURA a la base de datos a través de la API Node.js.
+      fetch('/api/carta/' + encodeURIComponent(id), { headers: { 'Accept': 'application/json' } })
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+        .then(setData).catch(e => setError(e.message));
+    }, [id]);
+
+    async function enviarComentario(e) {
+      e.preventDefault();
+      setMsg('Enviando…');
+      // Operación de ESCRITURA: requiere sesión + CSRF (validación/autorización
+      // en la API). El token CSRF se obtiene del backend (ligado a la sesión).
+      const { csrfToken } = await fetch('/api/csrf', { headers: { 'Accept': 'application/json' } }).then(r => r.json());
+      const texto = e.target.comentario.value;
+      const resp = await fetch('/comentarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': csrfToken || '' },
+        body: JSON.stringify({ comentario: texto, restauranteId: Number(id) }),
+      });
+      if (resp.status === 201) { setMsg('Comentario guardado ✔'); e.target.reset(); }
+      else if (resp.status === 401) setMsg('Debes iniciar sesión para comentar (401).');
+      else { const j = await resp.json().catch(() => ({})); setMsg('Rechazado (' + resp.status + '): ' + (j.mensaje || j.error || '')); }
+    }
+
+    if (error) return h('div', { className: 'card' }, 'Error: ' + error);
+    if (!data) return h('div', null, 'Cargando…');
+
+    const r = data.restaurante;
+    return h('div', null,
+      h('h1', null, '🍽 ' + r.nombre + ' — React'),
+      h('p', { className: 'muted' }, [r.calle, r.numero, r.comuna].filter(Boolean).join(' ') + (r.fono ? ' · ☎ ' + r.fono : '')),
+      h('h2', null, 'Destacados'),
+      (data.destacados || []).map(it =>
+        h('div', { className: 'card', key: it.id },
+          h('strong', null, it.nombre),
+          h('div', { className: 'muted' }, it.descripcion || ''),
+          h('div', { className: 'precio' }, '$' + it.precio))),
+      h('h2', null, 'Dejar un comentario'),
+      h('form', { onSubmit: enviarComentario },
+        h('textarea', { name: 'comentario', rows: 3, required: true, maxLength: 1000, placeholder: 'Tu comentario…', style: { width: '100%' } }),
+        h('div', { style: { marginTop: '8px' } }, h('button', { type: 'submit' }, 'Enviar'))),
+      msg && h('p', { className: 'muted' }, msg),
+      h('p', { className: 'muted' }, 'Datos leídos desde PostgreSQL/RDS vía API Node.js (operación demostrada).')
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 const usuarioModel = require('../models/usuarioModel');
 const loginIntentoModel = require('../models/loginIntentoModel');
 const { emailHmac, verifyPassword } = require('../services/securityService');
+const { audit } = require('../services/auditLog');
 const config = require('../config/env');
 
 // Hash "señuelo" para igualar el tiempo cuando el usuario no existe
@@ -23,6 +24,7 @@ async function login(req, res, next) {
     const { porCuenta, porIp } = await loginIntentoModel.contarRecientes(
       hash, ip, config.security.loginWindowMin);
     if (porCuenta >= config.security.loginMaxPerAccount || porIp >= config.security.loginMaxPerIp) {
+      audit('login', 'bloqueado', { cuenta: hash, ip, motivo: 'rate_limit' });
       const e = new Error('Demasiados intentos. Espera unos minutos.');
       e.status = 429; e.code = 'login_bloqueado';
       throw e;
@@ -34,6 +36,8 @@ async function login(req, res, next) {
     const ok = await verifyPassword(password, user ? user.password : DUMMY_HASH);
 
     if (!user || !ok || String(user.estado) !== '1') {
+      // Registro de evento (ASVS 16.3.1): fallo de autenticación, sin secretos.
+      audit('login', 'fallo', { cuenta: hash, ip, motivo: !user ? 'inexistente' : 'credenciales' });
       const e = new Error('Credenciales inválidas.');
       e.status = 401; e.code = 'credenciales';
       throw e;
@@ -45,7 +49,11 @@ async function login(req, res, next) {
     // 4) Regenerar la sesión para prevenir fijación de sesión
     req.session.regenerate((err) => {
       if (err) return next(err);
-      req.session.usuario = { id: user.id, nombre: user.nombre, email: user.email };
+      req.session.usuario = {
+        id: user.id, nombre: user.nombre, email: user.email, rol: user.rol || 'user',
+      };
+      // Registro de evento (ASVS 16.3.1): autenticación exitosa, sin secretos.
+      audit('login', 'exito', { cuenta: hash, ip, usuario_id: user.id });
       if (req.accepts('html')) return res.redirect(req.body.redirect || '/');
       res.json({ ok: true, usuario: req.session.usuario });
     });

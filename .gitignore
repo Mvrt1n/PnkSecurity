@@ -25,3 +25,7 @@ deploy/deploy.env
 .DS_Store
 .vscode/
 .idea/
+
+# Evidencia generada por el pipeline
+reports/
+*.log

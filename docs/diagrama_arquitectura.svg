@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#334155"/>
+    </marker>
+    <style>
+      .box{rx:8; stroke:#334155; stroke-width:1.5}
+      .t{fill:#0b2e4f; font-size:13px; font-weight:700}
+      .s{fill:#475569; font-size:11px}
+      .edge{stroke:#334155; stroke-width:1.6; fill:none; marker-end:url(#arr)}
+      .lbl{fill:#334155; font-size:10px}
+      .az{fill:none; stroke:#94a3b8; stroke-dasharray:5 4; rx:10}
+    </style>
+  </defs>
+
+  <text x="450" y="26" text-anchor="middle" style="fill:#0b2e4f;font-size:18px;font-weight:800">PNK Carta Digital — Arquitectura (Cuarta entrega)</text>
+
+  <!-- Cliente -->
+  <rect x="380" y="44" width="140" height="44" fill="#eef2ff" class="box"/>
+  <text x="450" y="64" text-anchor="middle" class="t">Cliente (navegador)</text>
+  <text x="450" y="80" text-anchor="middle" class="s">interfaz React</text>
+
+  <!-- Cloudflare -->
+  <rect x="340" y="116" width="220" height="56" fill="#fff7ed" class="box"/>
+  <text x="450" y="138" text-anchor="middle" class="t">Cloudflare</text>
+  <text x="450" y="155" text-anchor="middle" class="s">DNS + HTTPS (TLS) · proxy/WAF</text>
+
+  <!-- ALB -->
+  <rect x="330" y="200" width="240" height="56" fill="#ecfeff" class="box"/>
+  <text x="450" y="222" text-anchor="middle" class="t">AWS Application Load Balancer</text>
+  <text x="450" y="239" text-anchor="middle" class="s">ruta de salud /health · 2 zonas</text>
+
+  <!-- AZ A -->
+  <rect x="60" y="300" width="360" height="150" class="az"/>
+  <text x="75" y="320" style="fill:#64748b;font-size:12px;font-weight:700">Zona de disponibilidad A (us-east-1a)</text>
+  <rect x="90" y="334" width="300" height="96" fill="#f0fdf4" class="box"/>
+  <text x="240" y="356" text-anchor="middle" class="t">EC2 + Docker</text>
+  <text x="240" y="374" text-anchor="middle" class="s">Node.js/Express (API) + React (estático)</text>
+  <text x="240" y="392" text-anchor="middle" class="s">validación · autorización · sesión</text>
+  <text x="240" y="412" text-anchor="middle" class="s">Auto Scaling Group (destino 1)</text>
+
+  <!-- AZ B -->
+  <rect x="480" y="300" width="360" height="150" class="az"/>
+  <text x="495" y="320" style="fill:#64748b;font-size:12px;font-weight:700">Zona de disponibilidad B (us-east-1b)</text>
+  <rect x="510" y="334" width="300" height="96" fill="#f0fdf4" class="box"/>
+  <text x="660" y="356" text-anchor="middle" class="t">EC2 + Docker</text>
+  <text x="660" y="374" text-anchor="middle" class="s">Node.js/Express (API) + React (estático)</text>
+  <text x="660" y="392" text-anchor="middle" class="s">validación · autorización · sesión</text>
+  <text x="660" y="412" text-anchor="middle" class="s">Auto Scaling Group (destino 2)</text>
+
+  <!-- RDS -->
+  <rect x="300" y="498" width="300" height="86" fill="#eff6ff" class="box"/>
+  <text x="450" y="520" text-anchor="middle" class="t">Amazon RDS — PostgreSQL (Multi-AZ)</text>
+  <text x="450" y="538" text-anchor="middle" class="s">primaria (AZ-A) + standby (AZ-B)</text>
+  <text x="450" y="556" text-anchor="middle" class="s">sin acceso público · puerto 5432 solo desde SG de la app</text>
+  <text x="450" y="574" text-anchor="middle" class="s">almacena: usuarios, comentarios, carta, sesión, login_intentos</text>
+
+  <!-- Supabase (complementario, opcional) -->
+  <rect x="680" y="116" width="180" height="56" fill="#f5f3ff" class="box" stroke-dasharray="5 4"/>
+  <text x="770" y="138" text-anchor="middle" class="t">Supabase (opcional)</text>
+  <text x="770" y="155" text-anchor="middle" class="s">no usado en este despliegue</text>
+
+  <!-- edges -->
+  <path class="edge" d="M450,88 L450,114"/>
+  <text x="458" y="104" class="lbl">HTTPS</text>
+  <path class="edge" d="M450,172 L450,198"/>
+  <text x="458" y="188" class="lbl">origen (HTTPS)</text>
+  <path class="edge" d="M410,256 L240,332"/>
+  <path class="edge" d="M490,256 L660,332"/>
+  <path class="edge" d="M240,430 L420,500"/>
+  <path class="edge" d="M660,430 L480,500"/>
+  <text x="300" y="474" class="lbl">SQL parametrizado (5432, privado)</text>
+</svg>
