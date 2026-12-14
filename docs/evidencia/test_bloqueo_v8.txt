@@ -1,0 +1,46 @@
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:00:54.859Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"efdf738dae96ae10","ip":"127.0.0.1","usuario_id":18}
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "POST /auth/login HTTP/1.1" 200 85 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "POST /comentarios HTTP/1.1" 201 138 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:00:54.974Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"e2cb9b34f3978c7f","ip":"127.0.0.1","usuario_id":19}
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "POST /auth/login HTTP/1.1" 200 85 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "DELETE /comentarios/10 HTTP/1.1" 200 11 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:54 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:00:55.095Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"efdf738dae96ae10","ip":"127.0.0.1","usuario_id":18}
+127.0.0.1 - - [14/Dec/2026:15:00:55 +0000] "POST /auth/login HTTP/1.1" 200 85 "-" "-"
+{"ts":"2026-12-14T15:00:55.100Z","level":"warn","evento":"http_error","env":"test","status":403,"code":"rol_insuficiente","ruta":"/api/admin/usuarios","metodo":"GET","msg":"No autorizado para esta acción"}
+127.0.0.1 - - [14/Dec/2026:15:00:55 +0000] "GET /api/admin/usuarios HTTP/1.1" 403 72 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:55 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:00:55.194Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"eee2c0542ce065cf","ip":"127.0.0.1","usuario_id":20}
+127.0.0.1 - - [14/Dec/2026:15:00:55 +0000] "POST /auth/login HTTP/1.1" 200 87 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:00:55 +0000] "GET /api/admin/usuarios HTTP/1.1" 200 257 "-" "-"
+FAIL tests/asvs-v8-autorizacion.test.js
+  ✕ IDOR: B no puede borrar el comentario de A (403) y el registro persiste (275 ms)
+  ✓ acción reservada a rol admin: 403 para user, 200 para admin (212 ms)
+
+  ● IDOR: B no puede borrar el comentario de A (403) y el registro persiste
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 200
+
+      47 |     .set('Accept', 'application/json').set('X-CSRF-Token', csrfB);
+      48 |
+    > 49 |   expect(del.status).toBe(403);           // acceso al registro ajeno denegado
+         |                      ^
+      50 |   const { rows } = await db.query('SELECT count(*)::int AS n FROM comentarios WHERE id = $1', [idA]);
+      51 |   expect(rows[0].n).toBe(1);              // el comentario de A sigue existiendo
+      52 |
+
+      at Object.toBe (tests/asvs-v8-autorizacion.test.js:49:22)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 passed, 2 total
+Snapshots:   0 total
+Time:        1.21 s, estimated 2 s
+Ran all test suites matching /tests\/asvs-v8-autorizacion.test.js/i.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

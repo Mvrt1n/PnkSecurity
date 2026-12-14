@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="9" failures="0" errors="0" time="3.226">
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-12-14T15:00:50" time="1.574" tests="2">
+    <testcase classname=" IDOR: B no puede borrar el comentario de A (403) y el registro persiste" name=" IDOR: B no puede borrar el comentario de A (403) y el registro persiste" time="0.313">
+    </testcase>
+    <testcase classname=" acción reservada a rol admin: 403 para user, 200 para admin" name=" acción reservada a rol admin: 403 para user, 200 para admin" time="0.209">
+    </testcase>
+  </testsuite>
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-12-14T15:00:51" time="0.491" tests="2">
+    <testcase classname=" acepta un valor permitido y lo guarda (201)" name=" acepta un valor permitido y lo guarda (201)" time="0.137">
+    </testcase>
+    <testcase classname=" rechaza un valor fuera de rango (422) y NO lo guarda" name=" rechaza un valor fuera de rango (422) y NO lo guarda" time="0.119">
+    </testcase>
+  </testsuite>
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-12-14T15:00:52" time="0.442" tests="1">
+    <testcase classname=" registra login fallido y login exitoso, con fecha/evento/resultado y sin secretos" name=" registra login fallido y login exitoso, con fecha/evento/resultado y sin secretos" time="0.204">
+    </testcase>
+  </testsuite>
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-12-14T15:00:52" time="0.353" tests="2">
+    <testcase classname=" antes de iniciar sesión: operación protegida 401" name=" antes de iniciar sesión: operación protegida 401" time="0.012">
+    </testcase>
+    <testcase classname=" durante la sesión: la misma operación 201; tras cerrar sesión: 401" name=" durante la sesión: la misma operación 201; tras cerrar sesión: 401" time="0.129">
+    </testcase>
+  </testsuite>
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-12-14T15:00:53" time="0.163" tests="1">
+    <testcase classname=" un comentario con apóstrofo se guarda y se lee intacto (sin inyección)" name=" un comentario con apóstrofo se guarda y se lee intacto (sin inyección)" time="0.004">
+    </testcase>
+  </testsuite>
+  <testsuite name="undefined" errors="0" failures="0" skipped="0" timestamp="2026-12-14T15:00:53" time="0.134" tests="1">
+    <testcase classname=" un fallo de datos produce 500 controlado y sin filtrar trazas/credenciales" name=" un fallo de datos produce 500 controlado y sin filtrar trazas/credenciales" time="0.094">
+    </testcase>
+  </testsuite>
+</testsuites>

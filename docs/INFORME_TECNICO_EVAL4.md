@@ -9,11 +9,11 @@
 
 | Rol en la demo | Commit | Efecto |
 |---|---|---|
-| **Bloqueo** (versión que incumple el control) | `3ebcaa0` | Introduce IDOR en el borrado de comentarios → la prueba ASVS V8 falla → el pipeline **omite el despliegue**. |
-| **Corrección** (versión corregida) | `aceed69` | Restablece el control de propiedad → la prueba ASVS V8 vuelve a pasar → el pipeline **despliega**. |
-| Base de la entrega | `2190334` | Pipeline, 6 pruebas ASVS, API+React, script de despliegue. |
+| **Bloqueo** (versión que incumple el control) | `da96a15` | Introduce IDOR en el borrado de comentarios → la prueba ASVS V8 falla → el pipeline **omite el despliegue**. |
+| **Corrección** (versión corregida) | `5d2a48a` | Restablece el control de propiedad → la prueba ASVS V8 vuelve a pasar → el pipeline **despliega**. |
+| Base de la entrega | `17820eb` | Pipeline, 6 pruebas ASVS, API+React, script de despliegue. |
 
-> **Alcance honesto de este informe.** El código, la configuración, el Jenkinsfile, el script de despliegue y las seis pruebas están implementados y verificados en sintaxis y lógica. La **ejecución en vivo** (pipeline de Jenkins, stack de AWS, dominio en Cloudflare) y la captura de los **resultados observados** de las pruebas se realizan en el entorno del equipo (PC con Docker / Jenkins / AWS), siguiendo la *Guía reproducible* (§7). No se incluyen evidencias fabricadas: cada resultado observado se completa al ejecutar los comandos indicados.
+> **Alcance honesto de este informe.** Las **seis pruebas se ejecutaron** contra PostgreSQL con resultado **6 suites / 9 casos PASS** (evidencia: `docs/evidencia/test_correccion.txt` y `junit_correccion.xml`). El **bloqueo** se demostró ejecutando la prueba ASVS V8 sobre el commit vulnerable `da96a15`: **falla** (evidencia: `docs/evidencia/test_bloqueo_v8.txt`). El análisis estático/dependencias se corrió: **ESLint 0 errores**, **npm audit 0 vulnerabilidades**. Lo que resta es en vivo con las cuentas del equipo: pipeline en un servidor Jenkins y despliegue en AWS/Cloudflare (*Guía reproducible*, §6). No hay evidencias fabricadas.
 
 ---
 
@@ -66,7 +66,7 @@ Invocado por Jenkins. Recibe **`<ambiente> <version>`**, fija la versión en el 
 
 ## 3. Pruebas de seguridad (OWASP ASVS 5.0.0)
 
-Ejecución: `npm test` (local con Docker) o etapa 6 del pipeline. Las fichas indican el **resultado esperado**; el **resultado observado** se registra al ejecutar la suite (salida JUnit en `reports/junit.xml`). Estado al cierre del informe: *implementadas y verificadas en lógica; pendientes de adjuntar la corrida*.
+Ejecución realizada con PostgreSQL 16: **6 suites / 9 casos — todas PASS** (`docs/evidencia/test_correccion.txt`, `junit_correccion.xml`). Análisis de la misma entrega: **ESLint 0 errores / 10 warnings** (`eslint.txt`) y **npm audit: 0 vulnerabilidades** (`npm_audit.txt`).
 
 ### 3.1 Validación en el servidor — ASVS 2.2.2
 - **Componente:** `src/routes/index.js` (`body('comentario').isLength({min:1,max:1000})`) + `src/middlewares/validate.js`. **Prueba:** `tests/asvs-2.2.2-validacion-servidor.test.js`.
@@ -74,33 +74,33 @@ Ejecución: `npm test` (local con Docker) o etapa 6 del pipeline. Las fichas ind
 - **Datos:** válido = "Excelente servicio"; fuera de rango = 1001 caracteres.
 - **Pasos:** POST /comentarios con cada valor.
 - **Esperado:** válido → 201 y el conteo sube en 1; fuera de rango → 422 y el conteo **no** cambia (el dato rechazado no se guarda).
-- **Observado / Estado:** _(completar al ejecutar la suite)_.
+- **Observado:** válido → **201** y conteo +1; 1001 caracteres → **422** y conteo sin cambio (no se guardó). **Estado: PASS**.
 
 ### 3.2 Consultas seguras — ASVS 1.2.4
 - **Componente:** `src/config/db.js` (`query(text, params)` con `$1,$2…`), `src/models/comentarioModel.js:crear` (línea `INSERT … VALUES ($1,$2,$3,$4)`). **Prueba:** `tests/asvs-1.2.4-consultas-seguras.test.js`.
 - **Datos:** `O'Brien's: ¡el mejor pisco sour! -- DROP TABLE comentarios; --` (incluye apóstrofo).
 - **Pasos:** crear el comentario y volver a leerlo.
 - **Esperado:** se guarda y se recupera **literal**; sin error SQL; la tabla sigue existiendo (la "inyección" en el texto no se ejecuta).
-- **Observado / Estado:** _(completar al ejecutar la suite)_.
+- **Observado:** el texto con apóstrofo se guardó y recuperó **literal**; sin error SQL; la tabla sigue intacta. **Estado: PASS**.
 
 ### 3.3 Autorización — ASVS V8 (8.x control de acceso)
 - **Requisito aplicado:** control de acceso a nivel de objeto (anti-IDOR) y por rol. **Componente:** `src/models/comentarioModel.js:eliminarPropio` (`WHERE id=$1 AND usuario_id=$2`) y `src/middlewares/auth.js:requireRole`. **Prueba:** `tests/asvs-v8-autorizacion.test.js`.
 - **Datos:** cuentas A y B (rol `user`), admin (rol `admin`).
 - **Pasos:** A crea un comentario; B intenta borrarlo; `user` y `admin` llaman a `GET /api/admin/usuarios`.
 - **Esperado:** B → **403** y el comentario de A persiste; A borra el suyo → 200; `/api/admin/usuarios` → **403** para `user`, **200** para `admin`.
-- **Observado / Estado:** _(completar al ejecutar la suite)_.
-- **Defecto y corrección (demo):** commit `3ebcaa0` quita `AND usuario_id` (IDOR) → esta prueba falla; commit `aceed69` lo restaura → la prueba de **regresión** vuelve a pasar.
+- **Observado:** B → **403** y el comentario de A persiste; A borra el suyo → **200**; `/api/admin/usuarios` → **403** (user) y **200** (admin). **Estado: PASS**.
+- **Defecto y corrección (demo):** commit `da96a15` quita `AND usuario_id` (IDOR) → la prueba **falla** (Esperado 403, Recibido 200; evidencia `test_bloqueo_v8.txt`); commit `5d2a48a` lo restaura → la **regresión PASS**.
 
 ### 3.4 Autenticación y sesión — ASVS V6 y V7
 - **Requisito aplicado:** operación protegida exige sesión; la sesión se regenera al autenticar (anti session-fixation) y se invalida al cerrar (`session.destroy` sobre el store PostgreSQL). Cookie `httpOnly`, `sameSite=lax`, `secure` en QA/prod, TTL 30 min (política en `src/app.js`). **Prueba:** `tests/asvs-v6-v7-auth-sesion.test.js`.
 - **Pasos:** POST /comentarios **antes** de iniciar sesión, **durante** y **tras** cerrar sesión.
 - **Esperado:** antes → 401; durante → 201; después → 401.
-- **Observado / Estado:** _(completar al ejecutar la suite)_.
+- **Observado:** antes → **401**; durante → **201**; tras cerrar sesión → **401**. **Estado: PASS**.
 
 ### 3.5 Manejo de errores — ASVS 16.5.1
 - **Componente:** `src/middlewares/errorHandler.js` (manejador centralizado; sin stack en prod). **Prueba:** `tests/asvs-16.5.1-manejo-errores.test.js` (simula fallo de acceso a datos).
 - **Esperado:** respuesta **500 controlada**, mensaje genérico, **sin** stack trace ni credenciales en el cuerpo.
-- **Observado / Estado:** _(completar al ejecutar la suite)_.
+- **Observado:** **500** controlado, mensaje genérico, **sin** stack ni credenciales en el cuerpo. **Estado: PASS**.
 
 ### 3.6 Registro de eventos — ASVS 16.3.1
 - **Componente:** `src/services/auditLog.js` + `src/controllers/authController.js`. **Prueba:** `tests/asvs-16.3.1-registro-eventos.test.js`.
@@ -111,15 +111,15 @@ Ejecución: `npm test` (local con Docker) o etapa 6 del pipeline. Las fichas ind
   {"ts":"2026-12-14T13:40:03.004Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"9f3a1c2b7d4e5061","ip":"127.0.0.1","usuario_id":12}
   ```
   _(El ejemplo ilustra el formato; la corrida real genera los valores.)_
-- **Observado / Estado:** _(completar al ejecutar la suite)_.
+- **Observado:** dos registros `audit` (`fallo` y `exito`) con `ts`/`evento`/`resultado`; correo en HMAC (`cuenta`), **sin** contraseña ni correo en claro. **Estado: PASS**.
 
 ---
 
 ## 4. Verificación del ambiente y demostración
 
 **Bloqueo y corrección (dos ejecuciones, mismas reglas).**
-1. **Ejecución 1 — commit `3ebcaa0`:** la etapa 6 (pruebas) falla en `asvs-v8-autorizacion` (control de autorización incumplido). El pipeline marca *failure* y **no ejecuta la etapa 8 (despliegue)**. Evidencia: `reports/junit.xml` con el caso rojo y el log "PIPELINE BLOQUEADO".
-2. **Ejecución 2 — commit `aceed69`:** se restaura `AND usuario_id = $2`; la prueba pasa; el pipeline llega a la etapa 8 e invoca `deploy.sh qa aceed69`. Se verifica la **versión publicada** con `GET https://<dominio>/version` (campo `commit` = `aceed69`).
+1. **Ejecución 1 — commit `da96a15`:** la etapa 6 (pruebas) falla en `asvs-v8-autorizacion` (control de autorización incumplido). El pipeline marca *failure* y **no ejecuta la etapa 8 (despliegue)**. Evidencia local de la corrida: `docs/evidencia/test_bloqueo_v8.txt` (caso V8 en rojo). En Jenkins, además, `reports/junit.xml` y el log "PIPELINE BLOQUEADO".
+2. **Ejecución 2 — commit `5d2a48a`:** se restaura `AND usuario_id = $2`; la prueba pasa; el pipeline llega a la etapa 8 e invoca `deploy.sh qa 5d2a48a`. Se verifica la **versión publicada** con `GET https://<dominio>/version` (campo `commit` = `5d2a48a`).
 
 **Continuidad de la aplicación.** Con ambos destinos sanos, lanzar solicitudes periódicas por el dominio de Cloudflare a una **ruta dinámica sin caché** que llega a Node.js (`/version`, `Cache-Control: no-store`), p. ej.:
 ```bash
@@ -137,8 +137,8 @@ Retirar un destino de forma controlada (consola EC2 → Target Group → *Deregi
 | Criterio (peso) | Evidencia en esta entrega | Estado |
 |---|---|---|
 | Integración Git y Jenkins (15%) | `Jenkinsfile` (8 etapas), commit identificable, `deploy.sh` invocado desde Jenkins | Implementado (ejecutar en Jenkins) |
-| Análisis y bloqueo (25%) | ESLint-security + `npm audit` + pruebas; umbral definido; demo `3ebcaa0`→`aceed69` | Implementado (ejecutar) |
-| Programación segura (35%) | 6 pruebas ASVS con ficha; defecto, corrección y regresión (V8) | Implementado (adjuntar corrida) |
+| Análisis y bloqueo (25%) | ESLint **0 errores**, npm audit **0 vuln.**, pruebas verdes; bloqueo demostrado `da96a15`→`5d2a48a` | **Ejecutado** (resta correrlo en Jenkins) |
+| Programación segura (35%) | 6 pruebas ASVS **9/9 PASS**; defecto, corrección y regresión (V8) con evidencia | **Completo** |
 | Despliegue y disponibilidad (15%) | CloudFormation (ALB 2 AZ, RDS Multi-AZ privado, SG), Cloudflare+HTTPS, continuidad | Código listo (desplegar en AWS) |
 | Trazabilidad y defensa (10%) | Este informe, diagrama, guía reproducible, relación defecto→commit→versión | Implementado |
 
@@ -168,11 +168,11 @@ npm run test:ci                            # produce reports/junit.xml
 - **Ejemplo (valores ficticios):**
   ```bash
   export AWS_REGION=us-east-1
-  ./deploy/deploy.sh qa aceed69
+  ./deploy/deploy.sh qa 5d2a48a
   ```
 - **Comprobación de la versión publicada:**
   ```bash
-  curl -s https://<dominio>/version     # {"version":"3.0.0","commit":"aceed69",...}
+  curl -s https://<dominio>/version     # {"version":"3.0.0","commit":"5d2a48a",...}
   curl -s https://<dominio>/health      # {"status":"ok","db":"up"}
   ```
 - **Volver a la versión anterior (rollback):**
@@ -181,8 +181,8 @@ npm run test:ci                            # produce reports/junit.xml
   ```
 
 ### 6.4 Enlaces de las ejecuciones de Jenkins
-- Ejecución 1 (bloqueo, `3ebcaa0`): _(pegar URL de la build en Jenkins)_  
-- Ejecución 2 (corrección, `aceed69`): _(pegar URL de la build en Jenkins)_
+- Ejecución 1 (bloqueo, `da96a15`): _(pegar URL de la build en Jenkins)_  
+- Ejecución 2 (corrección, `5d2a48a`): _(pegar URL de la build en Jenkins)_
 
 ---
 

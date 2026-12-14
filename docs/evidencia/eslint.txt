@@ -1,0 +1,17 @@
+
+/home/claude/pnk/src/config/env.js
+  18:5   warning  Found existsSync from package "fs" with non literal argument at index 0  security/detect-non-literal-fs-filename
+  28:13  warning  Generic Object Injection Sink                                            security/detect-object-injection
+  36:13  warning  Variable Assigned to Object Injection Sink                               security/detect-object-injection
+
+/home/claude/pnk/src/controllers/carritoController.js
+  33:9   warning  Generic Object Injection Sink  security/detect-object-injection
+  33:26  warning  Generic Object Injection Sink  security/detect-object-injection
+  34:10  warning  Generic Object Injection Sink  security/detect-object-injection
+  45:9   warning  Generic Object Injection Sink  security/detect-object-injection
+  46:7   warning  Generic Object Injection Sink  security/detect-object-injection
+  47:11  warning  Generic Object Injection Sink  security/detect-object-injection
+  47:49  warning  Generic Object Injection Sink  security/detect-object-injection
+
+✖ 10 problems (0 errors, 10 warnings)
+
