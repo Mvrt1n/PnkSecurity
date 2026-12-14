@@ -64,7 +64,11 @@ pipeline {
       steps {
         sh '''
           docker rm -f "$PG_CONTAINER" >/dev/null 2>&1 || true
-          docker run -d --name "$PG_CONTAINER" -p 5432:5432 \
+          # La BD de prueba comparte el espacio de red del agente para que sea
+          # alcanzable en 127.0.0.1:5432 por las pruebas, tanto si el agente usa
+          # el socket Docker del host (contenedores hermanos) como docker-in-docker.
+          docker run -d --name "$PG_CONTAINER" \
+            --network "container:$(cat /etc/hostname)" \
             -e POSTGRES_USER=pnk_admin -e POSTGRES_PASSWORD=ci_admin_pw \
             -e POSTGRES_DB="$DB_NAME" postgres:16-alpine
           # Esperar a que PostgreSQL acepte conexiones
