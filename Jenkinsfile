@@ -25,6 +25,14 @@ pipeline {
     timeout(time: 40, unit: 'MINUTES')
   }
 
+  parameters {
+    // El despliegue real a AWS solo se ejecuta si se activa explícitamente.
+    // Evita despliegues accidentales en cada build y permite demostrar las
+    // compuertas (y el bloqueo) sin requerir credenciales de AWS en Jenkins.
+    booleanParam(name: 'DEPLOY_ENABLED', defaultValue: false,
+      description: 'Si es true y todas las compuertas pasan, ejecuta deploy/deploy.sh en AWS.')
+  }
+
   environment {
     AWS_REGION   = 'us-east-1'
     DEPLOY_ENV   = 'qa'                 // ambiente de pruebas evaluado
@@ -114,7 +122,12 @@ SQL
     }
 
     stage('8. Despliegue (solo si pasaron las compuertas)') {
-      when { anyOf { branch 'main'; branch 'qa'; branch 'feature/cuarta-evaluacion' } }
+      when {
+        allOf {
+          expression { return params.DEPLOY_ENABLED }
+          anyOf { branch 'main'; branch 'qa'; branch 'feature/cuarta-evaluacion' }
+        }
+      }
       steps {
         withCredentials([usernamePassword(credentialsId: 'aws-deploy-creds',
             usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
@@ -123,6 +136,19 @@ SQL
             ./deploy/deploy.sh "$DEPLOY_ENV" "$GIT_COMMIT_SHORT"
           '''
         }
+      }
+    }
+
+    stage('8b. Despliegue autorizado (no ejecutado)') {
+      when {
+        allOf {
+          expression { return !params.DEPLOY_ENABLED }
+          anyOf { branch 'main'; branch 'qa'; branch 'feature/cuarta-evaluacion' }
+        }
+      }
+      steps {
+        echo "COMPUERTAS OK -> DESPLIEGUE AUTORIZADO para ${env.GIT_COMMIT_SHORT}."
+        echo "DEPLOY_ENABLED=false: no se ejecuta el despliegue real (evidencia de AWS en docs/evidencia/aws_despliegue.txt)."
       }
     }
   }
