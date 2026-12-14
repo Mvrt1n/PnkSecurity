@@ -52,7 +52,7 @@ Etapas: **1)** checkout del commit, **2)** base de datos de prueba efímera (con
 | Dependencias (`npm audit`) | severidad **HIGH** o **CRITICAL** (prod) | high/critical tienen explotación realista; low/moderate no detienen la entrega para no frenar por ruido. |
 | Código (ESLint security) | cualquier **error** (p. ej. `eval`, `child_process`, regex insegura) | patrones de inyección/ejecución; los *warning* quedan como deuda, no bloquean. |
 
-La **evidencia** de pruebas se conserva como `reports/junit.xml` y `reports/*.json` (archivados por Jenkins en cada ejecución).
+La **evidencia** de pruebas se conserva como `reports/junit.xml` y `reports/*.json` (archivados por Jenkins). Además, el pipeline se ejecutó de extremo a extremo en el runner: `docs/evidencia/pipeline_correccion.txt` (todas las compuertas OK → **DESPLIEGUE AUTORIZADO**, `/health`=200, `/version` servido) y `docs/evidencia/pipeline_bloqueo.txt` (V8 falla → **PIPELINE BLOQUEADO**, despliegue omitido).
 
 ### 2.3 Script de despliegue (`deploy/deploy.sh`)
 Invocado por Jenkins. Recibe **`<ambiente> <version>`**, fija la versión en el stack (`AppRepoBranch`), aplica la plantilla, **renueva las instancias** del ASG (instance refresh) y **comprueba el estado del servicio** (`/health` = 200) y la **versión publicada** (`/version`). Devuelve **código de error ≠ 0** si el despliegue o la verificación falla (códigos 2–7 documentados en la cabecera del script). **Recursos AWS previos:** el stack CloudFormation del ambiente (VPC, RDS Multi-AZ, ALB, ASG), el perfil de instancia (`LabInstanceProfile`), el repositorio Git público con la versión y credenciales AWS activas.

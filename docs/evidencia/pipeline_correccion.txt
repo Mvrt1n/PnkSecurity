@@ -1,0 +1,106 @@
+############################################################
+# PIPELINE — commit 1a3b466
+############################################################
+
+== Etapa 4: Análisis de código (ESLint + security) ==
+
+/home/claude/pnk/src/config/env.js
+  18:5   warning  Found existsSync from package "fs" with non literal argument at index 0  security/detect-non-literal-fs-filename
+  28:13  warning  Generic Object Injection Sink                                            security/detect-object-injection
+  36:13  warning  Variable Assigned to Object Injection Sink                               security/detect-object-injection
+
+/home/claude/pnk/src/controllers/carritoController.js
+  33:9   warning  Generic Object Injection Sink  security/detect-object-injection
+  33:26  warning  Generic Object Injection Sink  security/detect-object-injection
+  34:10  warning  Generic Object Injection Sink  security/detect-object-injection
+  45:9   warning  Generic Object Injection Sink  security/detect-object-injection
+  46:7   warning  Generic Object Injection Sink  security/detect-object-injection
+  47:11  warning  Generic Object Injection Sink  security/detect-object-injection
+  47:49  warning  Generic Object Injection Sink  security/detect-object-injection
+
+✖ 10 problems (0 errors, 10 warnings)
+
+ESLint exit=0 (0 = sin errores)
+
+== Etapa 5: Análisis de dependencias (npm audit high/critical) ==
+found 0 vulnerabilities
+npm audit exit=0 (0 = sin high/critical)
+
+== Etapa 6: Pruebas de seguridad (ASVS) ==
+
+> pnk-carta-digital@3.0.0 test
+> cross-env NODE_ENV=test jest --runInBand
+
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:27.294Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"efdf738dae96ae10","ip":"127.0.0.1","usuario_id":21}
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "POST /auth/login HTTP/1.1" 200 85 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "POST /comentarios HTTP/1.1" 201 138 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:27.414Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"e2cb9b34f3978c7f","ip":"127.0.0.1","usuario_id":22}
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "POST /auth/login HTTP/1.1" 200 85 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:27.440Z","level":"warn","evento":"http_error","env":"test","status":403,"code":"prohibido","ruta":"/comentarios/11","metodo":"DELETE","msg":"No puedes eliminar este comentario"}
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "DELETE /comentarios/11 HTTP/1.1" 403 68 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "DELETE /comentarios/11 HTTP/1.1" 200 11 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:27.561Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"efdf738dae96ae10","ip":"127.0.0.1","usuario_id":21}
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "POST /auth/login HTTP/1.1" 200 85 "-" "-"
+{"ts":"2026-12-14T15:16:27.566Z","level":"warn","evento":"http_error","env":"test","status":403,"code":"rol_insuficiente","ruta":"/api/admin/usuarios","metodo":"GET","msg":"No autorizado para esta acción"}
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/admin/usuarios HTTP/1.1" 403 72 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+PASS tests/asvs-v8-autorizacion.test.js
+{"ts":"2026-12-14T15:16:27.669Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"eee2c0542ce065cf","ip":"127.0.0.1","usuario_id":23}
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "POST /auth/login HTTP/1.1" 200 87 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:27 +0000] "GET /api/admin/usuarios HTTP/1.1" 200 257 "-" "-"
+PASS tests/asvs-16.3.1-registro-eventos.test.js
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:28.335Z","level":"warn","evento":"http_error","env":"test","status":401,"code":"no_autenticado","ruta":"/comentarios","metodo":"POST","msg":"Autenticación requerida"}
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /comentarios HTTP/1.1" 401 63 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+PASS tests/asvs-v6-v7-auth-sesion.test.js
+{"ts":"2026-12-14T15:16:28.452Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"bb3372375a507fdc","ip":"127.0.0.1","usuario_id":25}
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /auth/login HTTP/1.1" 200 89 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /comentarios HTTP/1.1" 201 135 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /auth/logout HTTP/1.1" 200 11 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:28.482Z","level":"warn","evento":"http_error","env":"test","status":401,"code":"no_autenticado","ruta":"/comentarios","metodo":"POST","msg":"Autenticación requerida"}
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /comentarios HTTP/1.1" 401 63 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:28.843Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"d191eb4c166c1fe7","ip":"127.0.0.1","usuario_id":26}
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /auth/login HTTP/1.1" 200 87 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /comentarios HTTP/1.1" 201 141 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+PASS tests/asvs-2.2.2-validacion-servidor.test.js
+{"ts":"2026-12-14T15:16:28.960Z","level":"audit","evento":"login","resultado":"exito","env":"test","cuenta":"d191eb4c166c1fe7","ip":"127.0.0.1","usuario_id":26}
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /auth/login HTTP/1.1" 200 87 "-" "-"
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "GET /api/csrf HTTP/1.1" 200 80 "-" "-"
+{"ts":"2026-12-14T15:16:28.969Z","level":"warn","evento":"http_error","env":"test","status":422,"code":"validacion","ruta":"/comentarios","metodo":"POST","msg":"Datos de entrada inválidos"}
+127.0.0.1 - - [14/Dec/2026:15:16:28 +0000] "POST /comentarios HTTP/1.1" 422 62 "-" "-"
+PASS tests/asvs-1.2.4-consultas-seguras.test.js
+PASS tests/asvs-16.5.1-manejo-errores.test.js
+
+Test Suites: 6 passed, 6 total
+Tests:       9 passed, 9 total
+Snapshots:   0 total
+Time:        2.994 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+jest exit=0 (0 = todas pasan)
+
+== Etapa 7: Compilación (verificación) ==
+build OK
+
+== Etapa 8: Despliegue (local) + verificación de servicio ==
+{"ts":"2026-12-14T15:16:29.483Z","level":"info","evento":"db_ok","env":"test","host":"127.0.0.1","db":"pnk_carta"}
+{"ts":"2026-12-14T15:16:29.485Z","level":"info","evento":"server_up","env":"test","port":3100,"debug":false,"pid":684}
+GET /health  -> 200
+127.0.0.1 - - [14/Dec/2026:15:16:32 +0000] "GET /health HTTP/1.1" 200 25 "-" "curl/8.5.0"
+GET /version -> {"name":"pnk-carta-digital","version":"3.0.0","commit":null,"env":"test","instancia":null,"ts":"2026-12-14T15:16:32.355Z"}127.0.0.1 - - [14/Dec/2026:15:16:32 +0000] "GET /version HTTP/1.1" 200 122 "-" "curl/8.5.0"
+
+
+>>> COMPUERTAS OK — DESPLIEGUE AUTORIZADO Y SERVICIO VERIFICADO.
+{"ts":"2026-12-14T15:16:32.358Z","level":"info","evento":"shutdown","env":"test","sig":"SIGTERM"}
