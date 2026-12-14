@@ -13,7 +13,7 @@
 | **Corrección** (versión corregida) | `5d2a48a` | Restablece el control de propiedad → la prueba ASVS V8 vuelve a pasar → el pipeline **despliega**. |
 | Base de la entrega | `17820eb` | Pipeline, 6 pruebas ASVS, API+React, script de despliegue. |
 
-> **Alcance honesto de este informe.** Las **seis pruebas se ejecutaron** contra PostgreSQL con resultado **6 suites / 9 casos PASS** (evidencia: `docs/evidencia/test_correccion.txt` y `junit_correccion.xml`). El **bloqueo** se demostró ejecutando la prueba ASVS V8 sobre el commit vulnerable `da96a15`: **falla** (evidencia: `docs/evidencia/test_bloqueo_v8.txt`). El análisis estático/dependencias se corrió: **ESLint 0 errores**, **npm audit 0 vulnerabilidades**. Lo que resta es en vivo con las cuentas del equipo: pipeline en un servidor Jenkins y despliegue en AWS/Cloudflare (*Guía reproducible*, §6). No hay evidencias fabricadas.
+> **Alcance honesto de este informe.** Las **seis pruebas se ejecutaron** contra PostgreSQL con resultado **6 suites / 9 casos PASS** (evidencia: `docs/evidencia/test_correccion.txt` y `junit_correccion.xml`). El **bloqueo** se demostró ejecutando la prueba ASVS V8 sobre el commit vulnerable `da96a15`: **falla** (evidencia: `docs/evidencia/test_bloqueo_v8.txt`). El análisis estático/dependencias se corrió: **ESLint 0 errores**, **npm audit 0 vulnerabilidades**. El **despliegue en AWS se realizó y verificó en vivo** (stack `pnk-eval4`, región `us-east-1`): **RDS PostgreSQL Multi-AZ** `available` (`MultiAZ=True`, primaria `us-east-1a` + standby `us-east-1b`), **RDS privada** (`PubliclyAccessible=False`) con ingreso 5432 **solo** desde el SG de la app, **ALB en 2 AZ** con ambos destinos `healthy`, y la app respondiendo por el balanceador: `GET /health` → `200 {"status":"ok","db":"up"}`, `GET /version` y `GET /carta/1` → `200` (evidencia: `docs/evidencia/aws_despliegue.txt`). Lo que resta es con recursos propios del equipo: pipeline en un servidor Jenkins y la publicación por **Cloudflare** (requiere dominio propio; el CNAME apunta al DNS del ALB, *Guía reproducible* §3/§6). No hay evidencias fabricadas.
 
 ---
 
@@ -139,7 +139,7 @@ Retirar un destino de forma controlada (consola EC2 → Target Group → *Deregi
 | Integración Git y Jenkins (15%) | `Jenkinsfile` (8 etapas), commit identificable, `deploy.sh` invocado desde Jenkins | Implementado (ejecutar en Jenkins) |
 | Análisis y bloqueo (25%) | ESLint **0 errores**, npm audit **0 vuln.**, pruebas verdes; bloqueo demostrado `da96a15`→`5d2a48a` | **Ejecutado** (resta correrlo en Jenkins) |
 | Programación segura (35%) | 6 pruebas ASVS **9/9 PASS**; defecto, corrección y regresión (V8) con evidencia | **Completo** |
-| Despliegue y disponibilidad (15%) | CloudFormation (ALB 2 AZ, RDS Multi-AZ privado, SG), Cloudflare+HTTPS, continuidad | Código listo (desplegar en AWS) |
+| Despliegue y disponibilidad (15%) | CloudFormation (ALB 2 AZ, RDS Multi-AZ privado, SG), Cloudflare+HTTPS, continuidad | **Desplegado y verificado en AWS** (RDS Multi-AZ `available`, ALB 2 AZ `healthy`, RDS privada, `/health`=200). Cloudflare: manual (dominio propio) |
 | Trazabilidad y defensa (10%) | Este informe, diagrama, guía reproducible, relación defecto→commit→versión | Implementado |
 
 ---
